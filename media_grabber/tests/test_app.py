@@ -423,3 +423,38 @@ def test_force_option_on_links(env):
     r = c.post("/api/iplayer/download", json={"target": "https://www.bbc.co.uk/iplayer/episode/FAILME", "force": True})
     j = wait_job(c, r.json["id"])
     assert j["attempt"] == 3 and "--force" in (STUBS / "get_iplayer.last").read_text().split("\n")
+
+
+# --- Frame TV library ---------------------------------------------------
+def test_tv_summary_without_vpn(env):
+    svc, c = env["svc"], env["c"]
+    (env["nas"] / "iPlayer").mkdir()
+    (env["nas"] / "iPlayer" / "Bluey - Stickbird.mp4").write_bytes(b"x" * 2048)
+    r = c.post("/api/link/download", json={"url": "https://www.youtube.com/watch?v=abc"})
+    j = wait_job(c, r.json["id"])
+    assert j["status"] == "done"
+
+    s = c.get("/api/tv/summary").json
+    assert s["iplayer"]["available"] is False and "VPN" in s["iplayer"]["block_reason"]
+    assert s["queue"]["counts"].get("done", 0) >= 1
+    assert {a["status"] for a in s["queue"]["active"]} <= {"queued", "running"}
+    assert {a["id"] for a in s["queue"]["active"]} <= {x["id"] for x in c.get("/api/jobs").json}
+    assert s["recent"][0]["title"] == j["title"] and s["recent"][0]["status"] == "done"
+    for entry in s["recent"]:
+        assert {"title", "status", "kind", "attempts", "finished"} <= set(entry)
+    assert s["library"][0]["name"] == "Bluey - Stickbird.mp4"
+    assert s["library"][0]["source"] == "iPlayer"
+    assert {"name", "folder", "size_mb", "mtime"} <= set(s["library"][0])
+    assert set(s["index"]) == {"running", "last_ok", "last_error", "started"}
+    assert s["jellyfin"]["configured"] is False
+    assert "api_key" not in json.dumps(s), "TV summary must never carry secrets"
+
+
+def test_tv_summary_shows_iplayer_available_with_vpn(env, monkeypatch):
+    svc, c = env["svc"], env["c"]
+    uk(svc, monkeypatch)
+    c.post("/api/vpn", json={"config": PROTON})
+    time.sleep(0.3)
+    svc.vpn.check_exit(force=True)
+    s = c.get("/api/tv/summary").json
+    assert s["iplayer"] == {"available": True, "block_reason": None}

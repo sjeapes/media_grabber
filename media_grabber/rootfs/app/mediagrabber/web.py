@@ -597,6 +597,22 @@ def create_app(svc: Services) -> Flask:
             return bad(svc.jellyfin.setup_error(), 409)
         return jsonify(svc.jellyfin.refresh_library())
 
+    # --- Frame TV library -----------------------------------------------
+    @app.get("/api/tv/summary")
+    def tv_summary():
+        """One call for the Frame TV library page: whether iPlayer can run
+        right now, what is queued/downloading, what finished recently, what
+        is on disk ready to watch, and where to play it (Jellyfin)."""
+        block = svc.iplayer_block_reason()
+        active = [j for j in svc.jobs.list() if j["status"] in ("queued", "running")]
+        return jsonify({
+            "iplayer": {"available": block is None, "block_reason": block},
+            "index": dict(svc.dl.index),
+            "queue": {"counts": svc.jobs.counts(), "active": active},
+            "recent": svc.jobs.recent(),
+            "library": svc.storage.recent_files(),
+            "jellyfin": svc.jellyfin.status()})
+
     # --- VPN ------------------------------------------------------------
     @app.get("/api/vpn")
     def vpn_get():

@@ -526,7 +526,7 @@ loaders.google = () => { loadStatus(); loadGoogle(); };
 // ---- quarantine ---------------------------------------------------------------------
 const GROUPS = new Map();   // group id -> { g, ticked:Set, verified:null|{...}, msg }
 let dupTotal = 0, dupLoaded = 0;
-const GROUP_PAGE = 10;
+const GROUP_PAGE = 100;
 
 async function loadDups(reset = true) {
   if (reset) { GROUPS.clear(); dupLoaded = 0; $("#dups").innerHTML = `<div class="empty"><span class="spinner"></span></div>`; }
@@ -567,7 +567,7 @@ function renderGroup(id) {
     } else if (isKeep) crc = `<span class="tag">Stays</span>`;
     const thumb = showThumbs() ? thumbImg(`api/thumb?rel=${encodeURIComponent(f.rel)}`) : "";
     return `<label class="gfile ${isKeep ? "keep" : ""} ${thumb ? "has-thumb" : ""}"><input type="checkbox" data-rel="${esc(f.rel)}" ${s.ticked.has(f.rel) ? "checked" : ""}>${thumb}
-      <span class="path">${esc(f.rel)}<span class="sm">${esc(fmtDate(f.taken))} · ${(f.size / 1048576).toFixed(1)} MB</span></span>${crc}</label>`;
+      <span class="path">${esc(f.rel)}<span class="sm">${esc(fmtDate(f.taken))} · ${(f.size / 1048576).toFixed(1)} MB${f.has_jpeg ? " · RAW+JPEG pair" : ""}</span></span>${crc}</label>`;
   }).join("");
   const keepNote = n && keep ? `Keeping <code>${esc(keep.rel)}</code>` : "Tick the copies to move to quarantine.";
   const keepPic = keep ? `<div class="keeppic">${bigImg(`api/thumb?rel=${encodeURIComponent(keep.rel)}`)}<span class="sm">The copy that stays<br><code>${esc(keep.rel)}</code></span></div>` : "";

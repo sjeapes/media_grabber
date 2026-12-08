@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.1
+
+- **Smarter suggested keep** in duplicate review: the first copy (the “Stays”
+  tag, and what **Keep first, tick the rest** keeps) is now the copy that sits
+  next to its camera JPEG when there is one — quarantining the other copy
+  leaves no orphan JPEG behind — otherwise the copy in the folder holding the
+  most photos (the library, not a stray re-import). Copies with a camera JPEG
+  are marked “RAW+JPEG pair”. The suggestion was previously just alphabetical.
+- Duplicate review loads **100 groups at a time** instead of 10.
+
 ## 0.4.0
 
 - **Find photos not in Google Photos**: a guided Google Takeout flow. Scan the

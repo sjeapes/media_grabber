@@ -290,7 +290,7 @@ def create_app(svc: Services) -> Flask:
     def duplicates():
         try:
             return jsonify(svc.quarantine.groups(request.args.get("offset", 0, type=int),
-                                                 request.args.get("limit", 10, type=int)))
+                                                 request.args.get("limit", 100, type=int)))
         except (TypeError, ValueError):
             return bad("Invalid paging")
 

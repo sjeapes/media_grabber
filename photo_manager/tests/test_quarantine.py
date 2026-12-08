@@ -67,6 +67,58 @@ def test_groups_list_every_copy_and_page(env):
     assert env["c"].get("/api/duplicates?offset=5").json["groups"] == []
 
 
+def test_suggested_keep_prefers_the_copy_with_its_camera_jpeg(env):
+    # the paired copy sorts last alphabetically, so first place proves the ordering
+    put(env["photos"] / "a/lone.CR2", SAME)
+    put(env["photos"] / "z/paired.CR2", SAME)
+    put(env["photos"] / "z/paired.JPG", b"not a real jpeg, only the name matters")
+    choose_photos(env)
+    run_scan(env)
+    files = dup_groups(env)["groups"][0]["files"]
+    assert [f["rel"] for f in files] == ["z/paired.CR2", "a/lone.CR2"]
+    assert files[0]["has_jpeg"] is True and files[1]["has_jpeg"] is False
+
+
+def test_suggested_keep_prefers_the_main_library_folder(env):
+    put(env["photos"] / "a-stray/dup.CR2", SAME)      # alphabetically first, but a stray
+    put(env["photos"] / "z-lib/dup.CR2", SAME)        # the library's own copy
+    for i in range(3):                                # distinct sizes: never duplicates
+        put(env["photos"] / f"z-lib/unique-{i}.CR2", build_cr2(pad=500 + i))
+    choose_photos(env)
+    run_scan(env)
+    files = dup_groups(env)["groups"][0]["files"]
+    assert [f["rel"] for f in files] == ["z-lib/dup.CR2", "a-stray/dup.CR2"]
+
+
+def test_tiebreak_is_shortest_path_then_alphabetical(env):
+    put(env["photos"] / "bb/cc.CR2", SAME)            # shorter, sorts second
+    put(env["photos"] / "a/dddd.CR2", SAME)           # longer, sorts first
+    choose_photos(env)
+    run_scan(env)
+    files = dup_groups(env)["groups"][0]["files"]
+    assert [f["rel"] for f in files] == ["bb/cc.CR2", "a/dddd.CR2"]
+    setup2 = ("b/x.CR2", "a/x.CR2")                   # same length: alphabetical wins
+    for rel in setup2:
+        put(env["photos"] / rel, OTHER)
+    run_scan(env)
+    files = [g for g in dup_groups(env)["groups"] if g["count"] == 2
+             and {f["rel"] for f in g["files"]} == set(setup2)][0]["files"]
+    assert [f["rel"] for f in files] == ["a/x.CR2", "b/x.CR2"]
+
+
+def test_groups_page_is_100_by_default_and_capped_at_100(env):
+    for i in range(105):
+        data = build_cr2(pad=1000 + i)
+        put(env["photos"] / f"g{i:03d}/a.CR2", data)
+        put(env["photos"] / f"g{i:03d}/b.CR2", data)
+    choose_photos(env)
+    run_scan(env)
+    g = dup_groups(env)
+    assert g["total"] == 105 and len(g["groups"]) == 100
+    assert len(env["c"].get("/api/duplicates?limit=500").json["groups"]) == 100
+    assert len(env["c"].get("/api/duplicates?offset=100&limit=100").json["groups"]) == 5
+
+
 # --- verifying ----------------------------------------------------------------------------------------
 def test_verify_shows_matching_checksums(env):
     setup_dups(env)

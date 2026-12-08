@@ -100,6 +100,12 @@ again and compare their CRC32 with the copy that stays — each shows ✓ same o
 the server re-checks before moving, so nothing different can be moved. Any
 change to the ticks asks for a new check.
 
+The first copy listed is the suggested one to keep: a copy that sits next to
+its camera JPEG comes first (quarantining the other copy leaves no orphan
+JPEG behind; such copies are marked “RAW+JPEG pair”), then the copy in the
+folder holding the most photos (usually the library itself rather than a
+stray re-import). 100 groups load at a time; **Show more** loads the next 100.
+
 Each copy has a small thumbnail (tap to enlarge), and the copy that stays is shown
 larger. Untick **Thumbnails** at the top to hide them. Pictures come from the preview
 inside each CR2 file.

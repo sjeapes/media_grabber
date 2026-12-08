@@ -16,6 +16,7 @@ import os
 import shutil
 import time
 import zlib
+from collections import Counter
 from pathlib import Path, PurePosixPath
 
 from .db import db
@@ -55,17 +56,34 @@ class Quarantine:
         self.storage = storage
 
     # --- duplicate groups ---------------------------------------------------------------
-    def groups(self, offset: int = 0, limit: int = 10) -> dict:
-        offset, limit = max(0, int(offset)), max(1, min(int(limit), 50))
+    def groups(self, offset: int = 0, limit: int = 100) -> dict:
+        """Duplicate groups, biggest saving first. Within a group the copies are ordered so
+        the first is the suggested one to keep (the page's "Stays" tag and the "Keep first,
+        tick the rest" shortcut follow this order): a copy that sits next to its camera
+        JPEG first (quarantining the other copy leaves no orphan JPEG behind), then the
+        copy in the folder holding the most photos (the library's own folder, not a stray
+        re-import), then shortest path, then alphabetical so the order is stable."""
+        offset, limit = max(0, int(offset)), max(1, min(int(limit), 100))
         with db(self.cfg) as conn:
             heads = conn.execute(
                 "SELECT sha256, COUNT(*), MAX(size) FROM photos WHERE sha256 IS NOT NULL "
                 "GROUP BY sha256 HAVING COUNT(*) > 1 ORDER BY (COUNT(*)-1)*MAX(size) DESC, sha256")\
                 .fetchall()
+            page = heads[offset:offset + limit]
+            folder_n = Counter()
+            if page:
+                for (rel,) in conn.execute("SELECT rel FROM photos"):
+                    folder_n[rel.rsplit("/", 1)[0] if "/" in rel else ""] += 1
             out = []
-            for sha, n, size in heads[offset:offset + limit]:
-                files = [{"rel": r, "taken": t, "size": s} for r, t, s in conn.execute(
-                    "SELECT rel, taken, size FROM photos WHERE sha256=? ORDER BY rel", (sha,))]
+            for sha, n, size in page:
+                files = [{"rel": r, "taken": t, "size": s, "has_jpeg": bool(j)}
+                         for r, t, s, j in conn.execute(
+                             "SELECT rel, taken, size, has_jpeg FROM photos WHERE sha256=? "
+                             "ORDER BY rel", (sha,))]
+                files.sort(key=lambda f: (
+                    not f["has_jpeg"],
+                    -folder_n[f["rel"].rsplit("/", 1)[0] if "/" in f["rel"] else ""],
+                    len(f["rel"]), f["rel"]))
                 out.append({"id": sha, "count": n, "size": size, "files": files})
         return {"total": len(heads), "offset": offset, "groups": out}
 

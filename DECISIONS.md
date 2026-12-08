@@ -57,7 +57,9 @@ tab as the catalogue (leave both options empty).
 Recommendation: (a) — the plumbing is done and idle-when-empty, so there
 is no cost to connecting it; playback is the missing half of the design.
 
-## [open] 2026-12-08 - Should iPlayer search work without the VPN (cached index)?
+## [answered] 2026-12-08 - Should iPlayer search work without the VPN (cached index)?
+
+Decision (Stephen, 2026-12-08): iPlayer always needs the VPN - search and downloads stay VPN-gated; no cached or off-VPN search.
 
 Context: the iPlayer search tab currently refuses to search unless the UK
 tunnel is up with a UK exit — same rule as downloads. get_iplayer keeps a

@@ -141,3 +141,7 @@ HTTP server and needs one real-server check by Stephen (DECISIONS.md).
 Still tunnel-dependent (filed in DECISIONS.md, not built): any real
 download/PVR/exit-check verification, and the question of whether
 iPlayer search should work offline against the cached index.
+
+## iPlayer library, search and queue for the Frame TV (added 2026-12-08 - Stephen)
+
+The Frame TV needs an iPlayer library view with search and a way to add programmes to the media_grabber download queue (episode or whole series). The backend/API side lives in this repo: a searchable programme index (via get_iplayer), queue endpoints the TV page calls, and queue/download status for the library view. iPlayer access - search included - always goes through the UK VPN (decided 2026-12-08; no cached off-VPN search). The TV-side page lives in the frame-tv-pc repo. Finished downloads play back via Jellyfin, as already plumbed.

@@ -79,3 +79,25 @@ buttons until the VPN is up).
 Recommendation: (a) for now — revisit (b) after the tunnel exists and the
 offline behaviour can be verified for real. If Stephen often browses from
 outside the home network, (c) is the nicer long-term shape.
+
+## [open] 2026-12-08 - How should the Frame TV page reach the media_grabber API?
+
+Context: The TV library backend is done in this repo (`GET /api/tv/summary`,
+search, queue endpoints — see media_grabber DOCS "Frame TV library API"),
+but the add-on only serves its API over Home Assistant ingress: the Flask
+app refuses every client except the Supervisor and loopback. The TV page
+runs in Chromium on the NUC (a different host, served from the NUC
+webhook), so it cannot call the API directly today. The agent could not
+verify HA ingress authentication from here (no HA instance reachable, and
+it must never handle credentials), so this needs Stephen.
+
+Options: (a) the NUC backend proxies media_grabber calls through the HA
+ingress URL using its HA credential — no add-on change, if ingress
+accepts that credential from a LAN client (needs verifying against the
+real HA); (b) the add-on grows a LAN port (`ports:` in config.yaml) plus
+an IP-allowlist option, so the NUC calls it directly — small build, but a
+new network surface to keep safe.
+
+Recommendation: (a) if it works — no new attack surface, and the NUC
+already needs an HA token for cameras; fall back to (b) if ingress won't
+authenticate a LAN client.

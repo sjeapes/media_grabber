@@ -138,10 +138,22 @@ Library-tab "Open in Jellyfin" integration. No Jellyfin server is
 reachable from this machine, so the live path is tested against a fake
 HTTP server and needs one real-server check by Stephen (DECISIONS.md).
 
-Still tunnel-dependent (filed in DECISIONS.md, not built): any real
-download/PVR/exit-check verification, and the question of whether
-iPlayer search should work offline against the cached index.
+Still tunnel-dependent: any real download/PVR/exit-check verification.
+The offline-search question is ANSWERED (2026-12-08, Stephen): iPlayer
+always needs the VPN, no cached search — acted on by verifying every
+iPlayer path is gated (search/refresh/PVR-run refuse without the tunnel;
+queued downloads fail at prepare without get_iplayer ever running, pinned
+by `test_queued_iplayer_download_never_runs_without_vpn`). Adding a PVR
+entry stays ungated deliberately: it stores a local name/query and makes
+no iPlayer access until the VPN-gated series check runs.
 
 ## iPlayer library, search and queue for the Frame TV (added 2026-12-08 - Stephen)
 
 The Frame TV needs an iPlayer library view with search and a way to add programmes to the media_grabber download queue (episode or whole series). The backend/API side lives in this repo: a searchable programme index (via get_iplayer), queue endpoints the TV page calls, and queue/download status for the library view. iPlayer access - search included - always goes through the UK VPN (decided 2026-12-08; no cached off-VPN search). The TV-side page lives in the frame-tv-pc repo. Finished downloads play back via Jellyfin, as already plumbed.
+
+### Backend state (2026-12-08, overnight agent — v0.5.1, tunnel-free, suite green)
+
+- [x] Searchable index: `GET /api/iplayer/search` (already existed, VPN-gated per the decision).
+- [x] Queue endpoints: `POST /api/iplayer/download` (episode, or whole series with `"series": true`) and `POST /api/pvr` (record future episodes) — already existed, unchanged.
+- [x] New `GET /api/tv/summary`: one poll returning `iplayer.available`/`block_reason`, active queue with progress, recent jobs, on-disk library, index state, and Jellyfin playback info (no secrets — tested). Full contract in media_grabber DOCS "Frame TV library API".
+- Left for the frame-tv-pc repo: the TV page itself. Open question filed in DECISIONS.md: how the NUC reaches this API (HA-ingress proxy vs a new LAN port) — the endpoints work unchanged under either.

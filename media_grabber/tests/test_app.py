@@ -262,6 +262,21 @@ def test_bad_iplayer_target(env):
     assert r.status_code == 400
 
 
+def test_queued_iplayer_download_never_runs_without_vpn(env):
+    # Decided 2026-12-08: iPlayer always needs the UK VPN. Queueing while the
+    # tunnel is down is allowed, but every run attempt must fail at prepare —
+    # get_iplayer itself must never be invoked (no retries leaking either).
+    last = STUBS / "get_iplayer.last"
+    if last.exists():
+        last.unlink()
+    r = env["c"].post("/api/iplayer/download", json={"target": "m001abcd", "title": "Bluey"})
+    assert r.status_code == 201
+    j = wait_job(env["c"], r.json["id"])
+    assert j["status"] == "failed" and "VPN" in j["error"]
+    assert j["attempt"] == 3, "all retries must fail the same gated way"
+    assert not last.exists(), "get_iplayer must not run without the UK tunnel"
+
+
 # --- links ------------------------------------------------------------
 def test_youtube_download_progress_and_paths(env):
     c = env["c"]

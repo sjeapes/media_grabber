@@ -4,7 +4,9 @@ Format: `## [open] <date> - <short question>` with Context, Options and
 a recommendation. The overnight agent never picks these itself — when
 Stephen answers, mark the entry `[answered]` with his reply and act on it.
 
-## [open] 2026-12-08 - Turn on darktable overnight developing?
+## [answered] 2026-12-08 - Turn on darktable overnight developing?
+
+Decision (Stephen, 2026-12-08): Option (c) - trial it on ONE folder first. Run the one-folder trial, report the results and how the JPEGs look, and leave overnight developing OFF until Stephen confirms.
 
 Context: Photo Manager's developing (CR2 → JPEG with darktable) is
 finished and tested but switched OFF, as instructed — `processing_enabled`
@@ -32,7 +34,9 @@ defaults; (c) turn on after a scoped trial.
 Recommendation: (c) — run one folder first, glance at the JPEGs, then
 switch on overnight developing.
 
-## [open] 2026-12-08 - Jellyfin: server address, API key and library folders?
+## [answered] 2026-12-08 - Jellyfin: server address, API key and library folders?
+
+Decision (Stephen, 2026-12-08): The agent should autodetect the Jellyfin server (check the Home Assistant box first - Jellyfin is believed to run there), create an API key itself, and wire the URL and key into the add-on config. Stephen explicitly authorises the agent to create the Jellyfin API key for this task.
 
 Context: Media Grabber now has Jellyfin plumbing (v0.5.0): when
 `jellyfin_url` and `jellyfin_api_key` are set in the add-on Configuration,
@@ -80,7 +84,9 @@ Recommendation: (a) for now — revisit (b) after the tunnel exists and the
 offline behaviour can be verified for real. If Stephen often browses from
 outside the home network, (c) is the nicer long-term shape.
 
-## [open] 2026-12-08 - How should the Frame TV page reach the media_grabber API?
+## [answered] 2026-12-08 - How should the Frame TV page reach the media_grabber API?
+
+Decision (Stephen, 2026-12-08): The Frame TV reaches this API proxied through Home Assistant ingress (implemented in the frame-tv-pc repo); support that from the API side if needed. No new LAN port on the add-on.
 
 Context: The TV library backend is done in this repo (`GET /api/tv/summary`,
 search, queue endpoints — see media_grabber DOCS "Frame TV library API"),

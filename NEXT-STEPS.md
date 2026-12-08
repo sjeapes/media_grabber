@@ -157,3 +157,10 @@ The Frame TV needs an iPlayer library view with search and a way to add programm
 - [x] Queue endpoints: `POST /api/iplayer/download` (episode, or whole series with `"series": true`) and `POST /api/pvr` (record future episodes) — already existed, unchanged.
 - [x] New `GET /api/tv/summary`: one poll returning `iplayer.available`/`block_reason`, active queue with progress, recent jobs, on-disk library, index state, and Jellyfin playback info (no secrets — tested). Full contract in media_grabber DOCS "Frame TV library API".
 - Left for the frame-tv-pc repo: the TV page itself. Open question filed in DECISIONS.md: how the NUC reaches this API (HA-ingress proxy vs a new LAN port) — the endpoints work unchanged under either.
+
+## Darktable trial, duplicate detection review, Jellyfin autodetect (Stephen, 2026-12-08)
+
+1. Darktable: run the one-folder trial from DECISIONS (one folder only), report the results and how the JPEGs look; overnight developing stays OFF until Stephen confirms.
+2. Duplicate detection: review the dedupe logic and validate that the suggested default for which copy to keep vs quarantine is actually correct - state the rule and the evidence for it, and fix the default if it is wrong. Expand the duplicate review view to 100 items so Stephen can process the backlog faster when he goes to select.
+3. Jellyfin: autodetect the server (start with the Home Assistant box - Jellyfin is believed to run there, port 8096), create an API key (Stephen authorised this on 2026-12-08), put the URL and key into the add-on config, add the iPlayer and YouTube download folders as Jellyfin libraries via the API if possible, and verify a finished download shows up in Jellyfin.
+4. TV API route (decided 2026-12-08): the Frame TV reaches this API proxied through Home Assistant ingress; the proxy is implemented in the frame-tv-pc repo - support it from the API side if anything is needed.

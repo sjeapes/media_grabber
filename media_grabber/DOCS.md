@@ -40,6 +40,23 @@ Video playback isn't available in this view; it's for finding programmes. The
 browser starts when you open the tab and stops after 10 idle minutes (it uses
 roughly 300–500 MB of memory while running).
 
+## Watching with Jellyfin
+
+Media Grabber downloads; Jellyfin plays. To connect them:
+
+1. In Jellyfin, add the NAS `iPlayer` and `YouTube` download folders as
+   libraries (the exact paths are shown on the Storage tab).
+2. In Jellyfin: Dashboard → Administration → API Keys → New API Key.
+3. In this add-on's **Configuration**, set `jellyfin_url` to your server
+   address (e.g. `http://192.168.1.10:8096`) and `jellyfin_api_key` to
+   the key, then restart the add-on.
+
+Every finished download then asks Jellyfin to scan for new files, and
+the Library tab grows a **Watch in Jellyfin** card with an Open button
+and a Scan now button. Leave both options empty to keep Jellyfin out of
+the picture — downloads work exactly the same either way, and a
+Jellyfin outage never breaks them.
+
 ## Storage safety
 
 - Media Grabber never falls back from a missing NAS to Home Assistant's disk
@@ -73,6 +90,7 @@ storage manager. Scanning a large NAS over the network can take a while.
 | `iplayer_requires_uk_vpn` | `true` | Turn off only if HA itself is in the UK |
 | `vpn_for_youtube` | `false` | Also send yt-dlp through the tunnel |
 | `auto_update_tools` | `true` | Update yt-dlp and get_iplayer on each start |
+| `jellyfin_url` / `jellyfin_api_key` | *empty* | Jellyfin server address + API key; empty disables the integration |
 
 ## Home Assistant entities and events
 

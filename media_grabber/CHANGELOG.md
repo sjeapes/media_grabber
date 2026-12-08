@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- **Jellyfin playback plumbing** (new `jellyfin_url` / `jellyfin_api_key`
+  options, empty = off): every finished download asks Jellyfin to scan
+  for new files, and the Library tab grows a **Watch in Jellyfin** card
+  with an Open button and a Scan now button. Jellyfin is contacted
+  directly, never through the VPN tunnel, and a Jellyfin outage can
+  never break or delay a download.
+
 ## 0.4.1
 
 - **Force** option on the iPlayer link box and the Links box: downloads again

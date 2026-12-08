@@ -103,12 +103,18 @@ most of these):
 
 ## media_grabber (downloader)
 
-- [ ] Progress the browse/queue design: a get_iplayer catalogue page with
+- [x] Progress the browse/queue design: a get_iplayer catalogue page with
       a queue (episode / whole series) feeding an HA grabber queue, with
       Jellyfin for playback. The Proton UK tunnel config is NOT on this
       machine and must never be requested as a credential — build
       everything that does not need the tunnel; tunnel-dependent steps go
-      to DECISIONS.md.
+      to DECISIONS.md. (2026-12-08: catalogue page, queue and HA queue
+      sensor already existed — verified. Built the missing tunnel-free
+      part: Jellyfin plumbing in v0.5.0, tested against a fake server.
+      Tunnel-dependent verification + the offline-search question filed
+      in DECISIONS.md. Future work, not started: per-file "watch this"
+      deep links into Jellyfin — needs a real server to verify the URL
+      scheme, so left for after Stephen connects his.)
 
 ### media_grabber state (2026-12-08)
 

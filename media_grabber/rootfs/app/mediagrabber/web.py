@@ -14,6 +14,7 @@ from flask import Flask, abort, jsonify, request, send_from_directory
 from .downloads import Downloads
 from .browser import RemoteBrowser, derive_context
 from .ha import HAClient
+from .jellyfin import Jellyfin
 from .jobs import JobQueue
 from .storage import Storage, disk
 from .usage import UsageScanner
@@ -33,6 +34,7 @@ class Services:
         self.last_finished = None
         self.versions = {}
         self.jobs = JobQueue(cfg, self.prepare, self.on_finish)
+        self.jellyfin = Jellyfin(cfg)
         self.usage = UsageScanner(cfg, on_done=self.publish)
         self.browser = RemoteBrowser(cfg, self.vpn)
         self.next_pvr = None
@@ -147,6 +149,7 @@ class Services:
             "title": job["title"], "status": job["status"], "kind": job["kind"],
             "error": job.get("error"), "files": job.get("files", [])})
         self.publish()
+        self.jellyfin.notify_finished(job)
 
     def publish(self):
         try:
@@ -295,6 +298,7 @@ def create_app(svc: Services) -> Flask:
         return jsonify({
             "nas": svc.storage.status(), "vpn": svc.vpn.status(), "index": svc.dl.index,
             "counts": svc.jobs.counts(), "versions": svc.versions,
+            "jellyfin": svc.jellyfin.status(),
             "iplayer_block": svc.iplayer_block_reason(), "next_pvr": svc.next_pvr,
             "ha_connected": svc.ha.enabled,
             "options": {k: cfg.opt(k) for k in ("tv_quality", "youtube_format",
@@ -575,6 +579,23 @@ def create_app(svc: Services) -> Flask:
                 done.append("new episodes will be recorded")
                 svc.check_series_soon(60)
         return jsonify({"message": f"{name}: " + "; ".join(done), "context": ctx}), 201
+
+    # --- Jellyfin -----------------------------------------------------
+    @app.get("/api/jellyfin")
+    def jellyfin_get():
+        return jsonify(svc.jellyfin.status())
+
+    @app.post("/api/jellyfin/test")
+    def jellyfin_test():
+        if not svc.jellyfin.configured:
+            return bad(svc.jellyfin.setup_error(), 409)
+        return jsonify(svc.jellyfin.test_connection())
+
+    @app.post("/api/jellyfin/scan")
+    def jellyfin_scan():
+        if not svc.jellyfin.configured:
+            return bad(svc.jellyfin.setup_error(), 409)
+        return jsonify(svc.jellyfin.refresh_library())
 
     # --- VPN ------------------------------------------------------------
     @app.get("/api/vpn")

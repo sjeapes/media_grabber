@@ -197,10 +197,32 @@ loaders.series = loadPvr;
 // ---- library ------------------------------------------------------
 async function loadLibrary() {
   const files = await api("files");
-  $("#library").innerHTML = files.length ? files.map((f) => `
+  const jf = (STATUS && STATUS.jellyfin) || {};
+  let head = "";
+  if (jf.configured && jf.url) {
+    const note = jf.last_error ? `<p class="hint danger">${esc(jf.last_error)}</p>`
+      : jf.last_refresh ? `<p class="hint">Jellyfin picked up new files ${ago(jf.last_refresh)}${jf.version ? " · server " + esc(jf.version) : ""}.</p>`
+      : `<p class="hint">New downloads appear in Jellyfin automatically.</p>`;
+    head = `<div class="card"><div class="toolbar"><h2>Watch in Jellyfin</h2>
+      <span><button class="ghost" id="jf-open">Open Jellyfin ↗</button>
+      <button class="ghost" id="jf-scan">Scan now</button></span></div>${note}</div>`;
+  }
+  $("#library").innerHTML = head + (files.length ? files.map((f) => `
     <div class="list-item"><div><div>${esc(f.name)}</div>
       <div class="sm">${f.source}${f.folder ? " / " + esc(f.folder) : ""} · ${f.size_mb >= 1024 ? (f.size_mb / 1024).toFixed(2) + " GB" : f.size_mb + " MB"} · ${ago(f.mtime)}</div></div></div>`).join("")
-    : `<div class="empty">No downloads on the NAS yet.</div>`;
+    : `<div class="empty">No downloads on the NAS yet.</div>`);
+  const open = $("#jf-open");
+  open && open.addEventListener("click", () => window.open(jf.url, "_blank", "noopener"));
+  const scan = $("#jf-scan");
+  scan && scan.addEventListener("click", async () => {
+    scan.disabled = true;
+    try {
+      const r = await api("jellyfin/scan", { method: "POST" });
+      toast(r.ok ? "Jellyfin is scanning for new files" : r.error, 5000);
+      await loadStatus(); loadLibrary();
+    } catch (e) { toast(e.message, 5000); }
+    scan.disabled = false;
+  });
 }
 $("#lib-refresh").addEventListener("click", loadLibrary);
 loaders.library = loadLibrary;

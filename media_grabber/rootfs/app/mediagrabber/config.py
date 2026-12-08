@@ -18,6 +18,8 @@ DEFAULTS = {
     "iplayer_requires_uk_vpn": True,
     "vpn_for_youtube": False,
     "auto_update_tools": True,
+    "jellyfin_url": "",
+    "jellyfin_api_key": "",
 }
 
 

@@ -1,5 +1,5 @@
 name: Media Grabber
-version: "0.4.1"
+version: "0.5.0"
 slug: media_grabber
 description: BBC iPlayer (get_iplayer) and YouTube (yt-dlp) downloader that saves to your NAS, with NAS health and a split-tunnel UK VPN for iPlayer only.
 url: https://github.com/sjeapes/media_grabber/tree/main/media_grabber
@@ -30,6 +30,8 @@ options:
   iplayer_requires_uk_vpn: true
   vpn_for_youtube: false
   auto_update_tools: true
+  jellyfin_url: ""
+  jellyfin_api_key: ""
 schema:
   iplayer_folder: str
   youtube_folder: str
@@ -45,3 +47,5 @@ schema:
   iplayer_requires_uk_vpn: bool
   vpn_for_youtube: bool
   auto_update_tools: bool
+  jellyfin_url: str?
+  jellyfin_api_key: password?

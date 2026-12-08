@@ -8,22 +8,98 @@ Decisions and blockers go in DECISIONS.md as [open] entries.
 
 ## First night — inventory
 
-- [ ] Run both apps' pytest suites; fix trivial failures; record the state
+- [x] Run both apps' pytest suites; fix trivial failures; record the state
       of each app in this file.
-- [ ] Read photo_manager/DOCS.md and media_grabber/DOCS.md; list anything
+- [x] Read photo_manager/DOCS.md and media_grabber/DOCS.md; list anything
       documented but unimplemented, or implemented but undocumented.
+
+### Suite state (2026-12-08, overnight agent)
+
+- media_grabber: 30 passed, 2 skipped (skips are the live-Chromium
+  browser tests — no Chromium on this machine, expected).
+- photo_manager: 180 passed.
+- Environment notes for future runs on this machine: there is no system
+  `python`/`pip`/`pytest`, so tests run from per-app venvs
+  (`media_grabber/.venv`, `photo_manager/.venv`, git-ignored globally)
+  built with a throwaway uv binary in /tmp. /tmp is a 3.5 GB tmpfs and
+  the develop tests stop with `low_space` below `develop_min_free_gb`
+  (5 GB), so run pytest with `TMPDIR` on the main disk, e.g.
+  `TMPDIR=/home/frame-tv-pc/.tmp-pytest .venv/bin/python -m pytest -q tests`.
+  The 47 failures seen without that were purely environmental — no code
+  changes were needed.
+- Both apps are substantially complete and match their DOCS (see audit
+  below). No failures to fix.
+
+### DOCS audit (2026-12-08)
+
+Nothing documented was found unimplemented in either app. Implemented
+but undocumented (minor; DOCS is deliberately slim, CHANGELOG covers
+most of these):
+
+- media_grabber: the iPlayer search tab itself (DOCS describes the
+  Chromium Browse tab but never the text search + Download/+ Series
+  buttons); Links tab; Queue tab; Series tab; Library tab; automatic
+  retry (3 attempts); Force option; queue surviving restarts.
+- photo_manager: the Takeout selection cap (first 5000 only, silently);
+  photos without EXIF dates always read as "missing"; "Already there"
+  can mean the camera JPEG rather than the developed version is in
+  Google (see Takeout proposals below).
 
 ## photo_manager
 
-- [ ] Verify the duplicate flow end to end in tests: CR2 scan → report →
+- [x] Verify the duplicate flow end to end in tests: CR2 scan → report →
       checksum-verified quarantine move with thumbnails. Never delete
-      outright — quarantine only.
-- [ ] The darktable overnight developing stays OFF until Stephen enables
+      outright — quarantine only. (2026-12-08: verified, no changes
+      needed. `tests/test_quarantine.py` covers scan → duplicate groups →
+      `/api/duplicates` → verify (CRC32 re-read) → move → listing →
+      restore → forget-missing, including: move refused on any mismatch
+      even if verify was skipped; one copy must always stay; 25-file
+      cap; quarantine name clashes never overwrite; moves blocked while
+      a scan/develop runs; cross-volume copy-check-remove with bad-copy
+      rollback; restore never overwrites. Thumbnails of quarantined
+      photos are covered in `tests/test_thumbs_google.py`. Nothing in
+      the codebase deletes user files — quarantine + restore only.)
+- [x] The darktable overnight developing stays OFF until Stephen enables
       it — do NOT enable it. File a DECISIONS.md [open] entry summarising
-      what enabling would do and what it needs from him.
-- [ ] Review the Google Photos missing-upload detection (Takeout
+      what enabling would do and what it needs from him. (2026-12-08:
+      confirmed still off by default — `processing_enabled` defaults to
+      False and any odd saved value means off; `test_automatic_…` and
+      `test_toggle_persists_…` pin this. DECISIONS.md entry filed; the
+      switch was not touched.)
+- [x] Review the Google Photos missing-upload detection (Takeout
       comparison) for gaps; propose fixes here before implementing
-      anything that uploads.
+      anything that uploads. (2026-12-08: reviewed; proposals below.
+      Nothing implemented — all touch upload-adjacent matching.)
+
+### Takeout proposals (2026-12-08, not yet agreed — do not implement blindly)
+
+1. "Already there" can mean the camera JPEG is in Google, not the
+   developed version. `normalise()` strips `_developed`, so a
+   same-name camera JPEG uploaded years ago marks the RAW as done and
+   the (better) developed JPEG is never sent. Proposal: document this
+   clearly on the page, and consider a per-photo "matched as ‹title›"
+   note or an "upload developed versions anyway" choice. Needs
+   Stephen's call on which behaviour he wants.
+2. The 5000-photo selection cap (`MAX_SELECT`) is silent:
+   `takeout.resolve()` truncates and the UI never says so. Proposal:
+   return the pre-truncation count and show "first 5000 of N" with a
+   prompt to run again for the rest.
+3. Video sidecars can false-match: a same-stem video in Google
+   (e.g. `IMG_0001.MOV` from the same camera, taken the same day)
+   marks the CR2 as uploaded. Proposal: ignore sidecars with
+   video/container extensions when matching stills (denylist, so an
+   unknown stills format still matches rather than silently skipping).
+4. Photos dated from file time (no EXIF) always read as "missing", so
+   re-exporting/uploading can put duplicates in Google. Proposal: flag
+   them distinctly in the gallery ("no capture date — can't be
+   matched, check before uploading") rather than lumping them with
+   genuinely missing photos.
+5. Unconfirmed, needs real data: the 2-second "possibly" window
+   assumes Google's `photoTakenTime` equals the EXIF wall clock read
+   as UTC. If Google interprets EXIF times with a timezone offset,
+   renamed files will silently drop from "possibly" to "missing"
+   (safe direction — they get uploaded — but noisier). Worth checking
+   against one real Takeout export one day; no code change proposed.
 
 ## media_grabber (downloader)
 
@@ -33,3 +109,29 @@ Decisions and blockers go in DECISIONS.md as [open] entries.
       machine and must never be requested as a credential — build
       everything that does not need the tunnel; tunnel-dependent steps go
       to DECISIONS.md.
+
+### media_grabber state (2026-12-08)
+
+Already in place (verified by reading the code + green suite): iPlayer
+text search with per-result Download (episode) and + Series buttons,
+paste-a-link with whole-series/force options, persistent queue with
+workers/retries/progress, Series (PVR) recordings with 4-hourly checks,
+Chromium Browse tab over the tunnel, Library (recent files) tab, and
+the HA side (`sensor.media_grabber_queue`,
+`sensor.media_grabber_last_download`, `media_grabber_finished` event).
+The download step already sits behind a clean tunnel boundary:
+`Services.prepare()` refuses iPlayer work unless the tunnel is up with
+a UK exit, and command building (`build_cmd`) is separate from queueing —
+so everything built tonight runs unchanged once the tunnel exists.
+
+Tonight's build (tunnel-free): Jellyfin playback plumbing —
+`jellyfin_url` / `jellyfin_api_key` add-on options (empty = off),
+automatic Jellyfin library refresh when a download finishes
+(fire-and-forget, never breaks downloads), a status/test/scan API, and
+Library-tab "Open in Jellyfin" integration. No Jellyfin server is
+reachable from this machine, so the live path is tested against a fake
+HTTP server and needs one real-server check by Stephen (DECISIONS.md).
+
+Still tunnel-dependent (filed in DECISIONS.md, not built): any real
+download/PVR/exit-check verification, and the question of whether
+iPlayer search should work offline against the cached index.

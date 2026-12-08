@@ -1,0 +1,79 @@
+# DECISIONS — questions for Stephen
+
+Format: `## [open] <date> - <short question>` with Context, Options and
+a recommendation. The overnight agent never picks these itself — when
+Stephen answers, mark the entry `[answered]` with his reply and act on it.
+
+## [open] 2026-12-08 - Turn on darktable overnight developing?
+
+Context: Photo Manager's developing (CR2 → JPEG with darktable) is
+finished and tested but switched OFF, as instructed — `processing_enabled`
+defaults to False, anything odd saved means off, and the scheduler does
+nothing while off (pinned by tests). "Develop now" already works with the
+switch off, so nothing is blocked.
+
+What turning it on does: every night 01:00–06:00 (times configurable via
+`develop_start_hour`/`develop_end_hour`) it scans for new CR2s and develops
+each once with the "Standard (filmic)" look at quality 92 into
+`PhotoManager/Processed` (mirroring the photo folder), skipping nothing.
+Each photo is developed on a private copy, the JPEG is validated and
+renamed into place, existing files are never overwritten, RAWs are never
+touched, and it stops if the NAS drops below `develop_min_free_gb` (5 GB).
+First run on a big library will take several nights (it resumes nightly).
+
+What it needs from Stephen: (1) say go / no-go; (2) optionally first try
+"Develop only one folder" + "Try it on one photo" on the Develop tab and
+confirm the look suits him; (3) confirm the JPEG destination (separate
+folder vs next to each RAW).
+
+Options: (a) leave off, keep manual "Develop now"; (b) turn on with
+defaults; (c) turn on after a scoped trial.
+
+Recommendation: (c) — run one folder first, glance at the JPEGs, then
+switch on overnight developing.
+
+## [open] 2026-12-08 - Jellyfin: server address, API key and library folders?
+
+Context: Media Grabber now has Jellyfin plumbing (v0.5.0): when
+`jellyfin_url` and `jellyfin_api_key` are set in the add-on Configuration,
+each finished download triggers a Jellyfin library refresh, and the
+Library tab gets an "Open in Jellyfin" button. Empty = everything is off
+and downloads are unaffected. The agent built and tested this against a
+fake server — no real Jellyfin was reachable, and the agent must never
+handle credentials, so Stephen does the connecting.
+
+What it needs from Stephen (all in his own UIs, nothing to send back):
+(1) the Jellyfin server's base URL as seen from this machine
+(e.g. `http://<host>:8096`) into `jellyfin_url`; (2) a Jellyfin API key
+(Dashboard → Administration → API Keys → New API Key) into
+`jellyfin_api_key`; (3) in Jellyfin, add the NAS `iPlayer` and `YouTube`
+download folders as libraries (the exact paths are shown on the Storage
+tab); (4) download one thing and confirm it appears in Jellyfin
+(preferably without a manual scan, proving the refresh hook works).
+
+Options: (a) wire it up as above; (b) skip Jellyfin and keep the Library
+tab as the catalogue (leave both options empty).
+
+Recommendation: (a) — the plumbing is done and idle-when-empty, so there
+is no cost to connecting it; playback is the missing half of the design.
+
+## [open] 2026-12-08 - Should iPlayer search work without the VPN (cached index)?
+
+Context: the iPlayer search tab currently refuses to search unless the UK
+tunnel is up with a UK exit — same rule as downloads. get_iplayer keeps a
+local programme index, so search *could* work offline against the cached
+list once one refresh has happened. The agent did not build this: it
+couldn't verify get_iplayer's offline behaviour without the tunnel, and
+there is a design principle at stake ("iPlayer traffic never leaves on the
+home IP") — a wrong guess would either leak requests or return confusing
+empty results.
+
+Options: (a) keep search VPN-gated (status quo — simplest, consistent);
+(b) allow search against the cached index with the proxy removed and a
+clear "results may be stale / refresh needs the VPN" note; (c) read-only
+cached catalogue page separate from search (browsing only, no download
+buttons until the VPN is up).
+
+Recommendation: (a) for now — revisit (b) after the tunnel exists and the
+offline behaviour can be verified for real. If Stephen often browses from
+outside the home network, (c) is the nicer long-term shape.

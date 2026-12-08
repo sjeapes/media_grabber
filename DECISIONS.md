@@ -4,6 +4,65 @@ Format: `## [open] <date> - <short question>` with Context, Options and
 a recommendation. The overnight agent never picks these itself — when
 Stephen answers, mark the entry `[answered]` with his reply and act on it.
 
+## [open] 2026-12-08 - Jellyfin: server found, but the API key needs you
+
+Context: the server IS where you said — `http://192.168.1.171:8096`
+(Jellyfin Server 12.4.0, name “db21ed7f-jellyfin”, setup already done).
+But creating an API key needs a Jellyfin admin login, and the agent has no
+Jellyfin or HA credentials and must never handle any — every key/library
+endpoint answers 401 without one (verified tonight). For the same reason it
+can't write the URL/key into the add-on Configuration or add libraries
+itself (add-on config lives on your HA box, not in this repo).
+
+What to do (all in your own UIs, nothing to send back): (1) in Jellyfin:
+Dashboard → Administration → API Keys → New API Key; (2) in the Media
+Grabber add-on **Configuration**, set `jellyfin_url` to
+`http://192.168.1.171:8096` and `jellyfin_api_key` to the key, restart the
+add-on, then press **Scan now** on the Library tab's Jellyfin card (a bad
+key shows an error on the card); (3) in
+Jellyfin, add the NAS `iPlayer` and `YouTube` download folders as libraries
+(use the paths as the Jellyfin container sees them — the Storage tab shows
+the NAS side; if Jellyfin can't see the NAS mount, that needs fixing first).
+
+Still to verify afterwards (needs the VPN tunnel too): download one thing
+and confirm it appears in Jellyfin without a manual scan, proving the
+refresh hook works. The add-on only ever asks Jellyfin to scan / tests the
+key — it has no library-management call, so step (3) stays a UI job.
+
+Options: (a) you wire the URL + key and libraries as above; (b) skip
+Jellyfin and keep the Library tab as the catalogue (leave both options
+empty).
+Recommendation: (a) — the server is up and the plumbing is idle-when-empty,
+so connecting it is all upside; playback is the missing half of the design.
+
+## [open] 2026-12-08 - Darktable one-folder trial needs you to press the button
+
+Context: the one-folder trial (agreed 2026-12-08) can't run from here: this
+machine has no darktable, no NAS mount and no CR2 files — darktable only
+exists inside the Photo Manager add-on container, and the agent has no way
+to reach the add-on UI (no HA access, and it must never handle credentials).
+Nothing was changed: overnight developing is still OFF by default and was
+not touched.
+
+What to do (about 2 minutes of clicking, then it develops one folder): in
+the Photo Manager add-on, Develop tab: (1) under **Which photos** press
+**Choose a folder…** and pick ONE small folder inside the photo folder;
+(2) leave **Automatic overnight developing** OFF; (3) press **Develop now**
+(it works with the switch off). Optionally first use **Try it on one photo**
+to preview the look without saving anything. To undo the scoping afterwards,
+press **All photos**.
+
+Please report back: which folder, how many JPEGs came out vs failed, and —
+the important part — how the JPEGs look next to the camera's own pictures
+(too dark/bright/saturated?). If the look is wrong, say so before anything
+overnight is switched on; the Look preset (Standard/Sigmoid/Classic/Minimal
+under **Look and quality**) is the thing we'd change first.
+
+Options: (a) you run the trial as above and report back; (b) skip the trial
+and stay on manual **Develop now** per folder.
+Recommendation: (a) — the trial is exactly what the decision asked for, and
+only your eyes can judge the look.
+
 ## [answered] 2026-12-08 - Turn on darktable overnight developing?
 
 Decision (Stephen, 2026-12-08): Option (c) - trial it on ONE folder first. Run the one-folder trial, report the results and how the JPEGs look, and leave overnight developing OFF until Stephen confirms.

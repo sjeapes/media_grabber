@@ -48,8 +48,10 @@ Media Grabber downloads; Jellyfin plays. To connect them:
    libraries (the exact paths are shown on the Storage tab).
 2. In Jellyfin: Dashboard → Administration → API Keys → New API Key.
 3. In this add-on's **Configuration**, set `jellyfin_url` to your server
-   address (e.g. `http://192.168.1.10:8096`) and `jellyfin_api_key` to
-   the key, then restart the add-on.
+   address (found on your network at `http://192.168.1.171:8096`, server
+   “db21ed7f-jellyfin”) and `jellyfin_api_key` to the key, then restart
+   the add-on. Press **Scan now** on the Library tab's Jellyfin card to
+   confirm the key is accepted (a bad key shows an error on the card).
 
 Every finished download then asks Jellyfin to scan for new files, and
 the Library tab grows a **Watch in Jellyfin** card with an Open button

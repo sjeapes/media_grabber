@@ -164,3 +164,34 @@ The Frame TV needs an iPlayer library view with search and a way to add programm
 2. Duplicate detection: review the dedupe logic and validate that the suggested default for which copy to keep vs quarantine is actually correct - state the rule and the evidence for it, and fix the default if it is wrong. Expand the duplicate review view to 100 items so Stephen can process the backlog faster when he goes to select.
 3. Jellyfin: autodetect the server (start with the Home Assistant box - Jellyfin is believed to run there, port 8096), create an API key (Stephen authorised this on 2026-12-08), put the URL and key into the add-on config, add the iPlayer and YouTube download folders as Jellyfin libraries via the API if possible, and verify a finished download shows up in Jellyfin.
 4. TV API route (decided 2026-12-08): the Frame TV reaches this API proxied through Home Assistant ingress; the proxy is implemented in the frame-tv-pc repo - support it from the API side if anything is needed.
+
+### Status (2026-12-08, overnight agent — suite green: photo_manager 184 passed, media_grabber 45 passed + 2 skipped)
+
+1. Darktable trial: BLOCKED from here — this machine has no darktable, no NAS
+   mount and no CR2 files (darktable only exists inside the add-on image),
+   and the add-on UI is unreachable without HA access. DECISIONS.md [open]
+   entry filed with exact click-steps (Develop tab → Which photos →
+   Choose a folder… → Develop now, switch stays OFF) and what to report
+   back. Overnight developing untouched, still OFF.
+2. Dedupe: DONE in photo_manager v0.4.1. The old default (keep the
+   alphabetically-first copy) was safe — group members are byte-identical
+   (sha256) and the move re-verifies CRC32 — but arbitrary: it could suggest
+   keeping a stray re-import over the library's own copy. New rule, pinned
+   by tests: prefer the copy next to its camera JPEG (quarantining the other
+   leaves no orphan JPEG behind — the only hard evidence in the schema),
+   then the copy in the most-populated folder, then shortest path, then
+   alphabetical. Pairs are marked “RAW+JPEG pair” in the review. Duplicate
+   review loads 100 groups at a time (was 10; server cap 50 → 100).
+3. Jellyfin: server AUTODETECTED at `http://192.168.1.171:8096` (Jellyfin
+   Server 12.4.0, “db21ed7f-jellyfin”, setup complete) — first guess right.
+   Key creation + config wiring + library setup BLOCKED: every key/library
+   endpoint is 401 without a Jellyfin admin login, and the agent has no
+   credentials and must never handle any (add-on config also lives on the
+   HA box, not in this repo). DECISIONS.md [open] entry filed; media_grabber
+   DOCS now names the found server. End-to-end verify (a finished download
+   appearing) additionally needs the VPN tunnel.
+4. TV ingress: NOTHING NEEDED API-side (verified by reading web.py): the
+   ingress proxy arrives from the Supervisor address already in
+   `allowed_clients`, and no endpoint reads headers/host/cookies or
+   redirects — the TV endpoints work unchanged under the proxy. Proxy work
+   stays in the frame-tv-pc repo; live check still needs the real HA.

@@ -57,6 +57,37 @@ and a Scan now button. Leave both options empty to keep Jellyfin out of
 the picture — downloads work exactly the same either way, and a
 Jellyfin outage never breaks them.
 
+## Frame TV library API
+
+The Frame TV library page (built in the frame-tv-pc repo) talks to these
+endpoints — this add-on is the backend half:
+
+- `GET /api/tv/summary` — one call with everything the library view polls:
+  `iplayer.available` / `block_reason` (whether search and downloads can
+  run right now), `queue` (counts plus active jobs with progress),
+  `recent` (finished jobs), `library` (files on disk, newest first),
+  `index` (programme-index state), `jellyfin` (configured/url/reachable —
+  the playback link; never a secret).
+- `GET /api/iplayer/search?q=…&type=tv|radio|all` — programme search, up to
+  200 rows (`pid`, `name`, `episode`, `channel`, `minutes`, `thumbnail`,
+  …). Needs the UK tunnel: without it the call answers 409 with the reason.
+- `POST /api/iplayer/download` — queue an episode or, with `"series": true`,
+  a whole series: `{"target": "<pid or iPlayer link>", "title": "…",
+  "series": false, "subtitles": false, "force": false}`.
+- `POST /api/pvr` — also record future episodes of a series: `{"name": "…",
+  "query": "…", "type": "tv", "subtitles": false}`.
+- `GET /api/jobs`, `POST /api/jobs/<id>/cancel`, `POST /api/jobs/<id>/retry`,
+  `POST /api/jobs/clear` — full queue control.
+- Playback of finished downloads goes through Jellyfin (above); the TV page
+  finds the server address in `tv/summary → jellyfin.url`.
+
+All iPlayer access — search included — always goes through the UK VPN.
+The TV page should check `iplayer.available` before offering search and
+queue actions, and show `block_reason` when the tunnel is down: queueing
+while it is down is allowed, but the download itself only ever runs with
+a UK exit — without one the job fails (after retries) rather than
+touching iPlayer from the home IP.
+
 ## Storage safety
 
 - Media Grabber never falls back from a missing NAS to Home Assistant's disk

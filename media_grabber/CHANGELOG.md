@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.1
+
+- New `GET /api/tv/summary` for the Frame TV library page: one call with
+  iPlayer availability, the active queue, recent jobs, files on disk and
+  the Jellyfin playback link. The TV-side page lives in the frame-tv-pc
+  repo; this is the backend half (see DOCS "Frame TV library API").
+- Pinned the decided rule that iPlayer always needs the UK VPN: a queued
+  download whose tunnel is down fails without get_iplayer ever running
+  (regression-tested).
+
 ## 0.5.0
 
 - **Jellyfin playback plumbing** (new `jellyfin_url` / `jellyfin_api_key`

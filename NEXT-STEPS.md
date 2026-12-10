@@ -195,3 +195,22 @@ The Frame TV needs an iPlayer library view with search and a way to add programm
    `allowed_clients`, and no endpoint reads headers/host/cookies or
    redirects — the TV endpoints work unchanged under the proxy. Proxy work
    stays in the frame-tv-pc repo; live check still needs the real HA.
+
+## Overnight 2026-12-10 (agent — suite green, no code changes)
+
+All earlier items remain done and all `[answered]` DECISIONS entries
+already acted on; no new commits from Stephen since Dec 8. Tonight:
+
+- Suites re-run, both green, same as Dec 8: media_grabber 45 passed +
+  2 skipped (live-Chromium skips, expected), photo_manager 184 passed.
+- Jellyfin re-probed read-only: still up at `http://192.168.1.171:8096`
+  (Server 12.4.0, "db21ed7f-jellyfin"). Key creation / config wiring /
+  library setup still blocked on Stephen per the Dec 8 [open] entry —
+  no credentials handled, nothing touched.
+- Takeout proposals (five gaps, Dec 8): re-verified still unimplemented
+  in `takeout.py`; filed one grouped DECISIONS.md [open] entry
+  (2026-12-10) for Stephen's call instead of implementing blindly.
+- Still blocked on Stephen / the tunnel, unchanged: darktable one-folder
+  trial (needs his eyes + the add-on UI), Jellyfin wiring, any real
+  download/PVR/exit-check verification, per-file Jellyfin deep links
+  (need a real server URL scheme to verify against).

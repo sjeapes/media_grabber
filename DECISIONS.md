@@ -4,6 +4,37 @@ Format: `## [open] <date> - <short question>` with Context, Options and
 a recommendation. The overnight agent never picks these itself — when
 Stephen answers, mark the entry `[answered]` with his reply and act on it.
 
+## [open] 2026-12-10 - Takeout matching: which of the five fixes do you want?
+
+Context: the Takeout comparison (which photos are already in Google
+Photos) has five known gaps, reviewed 2026-12-08 and re-verified tonight
+— none of them is implemented, and all touch upload-adjacent matching,
+so nothing was changed without your call. (1) "Already there" can mean
+the camera JPEG is in Google, not the developed version: `normalise()`
+strips `_developed`, so a same-name camera JPEG uploaded years ago marks
+the RAW done and the better developed JPEG is never sent. (2) The
+5000-photo selection cap is silent: `takeout.resolve()` truncates and
+the UI never says "first 5000 of N". (3) Video sidecars can false-match:
+a same-stem video in Google (e.g. `IMG_0001.MOV` from the same camera,
+same day) marks the CR2 as uploaded. (4) Photos dated from file time
+(no EXIF) always read as "missing", so re-uploading can put duplicates
+in Google. (5) Unconfirmed, needs real data: the 2-second "possibly"
+window assumes Google's `photoTakenTime` equals the EXIF wall clock read
+as UTC — if Google applies a timezone offset, renamed files silently
+drop from "possibly" to "missing" (safe direction, just noisier).
+
+Options: (a) implement the safe display-only fixes now — (2) "first 5000
+of N" notice and (4) a distinct "no capture date, check before
+uploading" flag — and leave the matching-behaviour changes (1) and (3)
+for your call below; (b) also fix the matching: (1) show a per-photo
+"matched as ‹title›" note plus an "upload developed versions anyway"
+choice, and (3) ignore video/container sidecars when matching stills;
+(c) leave everything as is.
+Recommendation: (b), but in two steps — ship (2)+(4) first (purely
+informational, cannot change what gets uploaded), then (1)+(3) once
+you've said which developed-version behaviour you want. (5) needs one
+real Takeout export to check against; no code change either way.
+
 ## [open] 2026-12-08 - Jellyfin: server found, but the API key needs you
 
 Context: the server IS where you said — `http://192.168.1.171:8096`

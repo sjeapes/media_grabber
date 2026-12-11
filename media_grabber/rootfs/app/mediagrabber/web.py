@@ -597,6 +597,15 @@ def create_app(svc: Services) -> Flask:
             return bad(svc.jellyfin.setup_error(), 409)
         return jsonify(svc.jellyfin.refresh_library())
 
+    @app.get("/api/jellyfin/watch")
+    def jellyfin_watch():
+        if not svc.jellyfin.configured:
+            return bad(svc.jellyfin.setup_error(), 409)
+        name = (request.args.get("file") or "").strip()
+        if not name:
+            return bad("Give the file to find: /api/jellyfin/watch?file=<name>", 400)
+        return jsonify(svc.jellyfin.watch_for(name))
+
     # --- Frame TV library -----------------------------------------------
     @app.get("/api/tv/summary")
     def tv_summary():

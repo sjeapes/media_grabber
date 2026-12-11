@@ -17,12 +17,14 @@ from mediagrabber.web import Services, create_app  # noqa: E402
 
 
 class FakeJellyfin:
-    """A tiny Jellyfin stand-in: system info + library refresh, recording every call."""
+    """A tiny Jellyfin stand-in: system info + library refresh + item search, recording calls."""
     KEY = "good-key"
 
     def __init__(self):
         self.hits = []          # (method, path, query-dict)
-        self.mode = "ok"        # ok | refresh500 | html
+        self.mode = "ok"        # ok | refresh500 | html | noid
+        self.items = []         # canned /Items results (tests set what they need)
+        self.public_id = "srv-1"
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -56,6 +58,17 @@ class FakeJellyfin:
                     if outer.mode == "refresh500":
                         return self._send(500, {"error": "boom"})
                     return self._send(204)
+                if u.path == "/System/Info/Public":
+                    if outer.mode == "noid":
+                        return self._send(500, {"error": "boom"})
+                    return self._send(200, {"Id": outer.public_id,
+                                            "ServerName": "Testbox", "Version": "10.9.1"})
+                if u.path == "/Items":
+                    if q.get("api_key", [""])[0] != FakeJellyfin.KEY:
+                        return self._send(401, {"error": "unauthorised"})
+                    term = q.get("SearchTerm", [""])[0].lower()
+                    found = [i for i in outer.items if term and term in i["Name"].lower()]
+                    return self._send(200, {"Items": found, "TotalRecordCount": len(found)})
                 return self._send(404, {})
 
             do_GET = _route
@@ -228,3 +241,79 @@ def test_key_never_leaks_into_status_errors_or_logs(jenv, fake, caplog):
     bad = jenv["c"].post("/api/jellyfin/test").json
     blob = json.dumps([st, ok, scan, full, bad]) + caplog.text
     assert FakeJellyfin.KEY not in blob and "wrong" not in blob
+
+
+# --- per-file watch links -------------------------------------------------------
+def test_watch_link_prefers_the_exact_filename(jenv, fake):
+    use(jenv, fake)
+    fake.items = [
+        {"Id": "item-1", "Name": "Bluey — Stickbird (extras)",
+         "Path": "/media/iPlayer/Something Else.mkv"},
+        {"Id": "item-2", "Name": "Bluey — Stickbird",
+         "Path": "/media/iPlayer/Bluey — Stickbird.mp4"},
+    ]
+    r = jenv["c"].get("/api/jellyfin/watch", query_string={"file": "Bluey — Stickbird.mp4"}).json
+    assert r["ok"] is True and r["title"] == "Bluey — Stickbird"
+    assert r["url"] == f"{fake.url}/web/index.html#/details?id=item-2&serverId=srv-1"
+
+
+def test_watch_link_falls_back_to_the_first_search_hit(jenv, fake):
+    use(jenv, fake)
+    fake.items = [{"Id": "item-9", "Name": "Bluey — Stickbird",
+                   "Path": "/media/iPlayer/Renamed By Jellyfin.mkv"}]
+    r = jenv["c"].get("/api/jellyfin/watch", query_string={"file": "Bluey — Stickbird.mp4"}).json
+    assert r["ok"] is True and r["url"].endswith("#/details?id=item-9&serverId=srv-1")
+
+
+def test_watch_link_sends_a_name_search(jenv, fake):
+    use(jenv, fake)
+    jenv["c"].get("/api/jellyfin/watch", query_string={"file": "Bluey — Stickbird.mp4"})
+    hits = [h for h in fake.hits if h[1] == "/Items"]
+    assert len(hits) == 1
+    _, _, q = hits[0]
+    assert q["SearchTerm"] == ["Bluey — Stickbird"]
+    assert q["Recursive"] == ["true"] and q["Limit"] == ["10"]
+    assert "Episode" in q["IncludeItemTypes"][0] and q["Fields"] == ["Path"]
+
+
+def test_watch_link_missing_file_points_at_scan(jenv, fake):
+    use(jenv, fake)
+    r = jenv["c"].get("/api/jellyfin/watch", query_string={"file": "Never Downloaded.mp4"}).json
+    assert r["ok"] is False
+    assert "isn't in Jellyfin yet" in r["error"] and "Scan now" in r["error"]
+
+
+def test_watch_link_without_server_id_still_opens(jenv, fake):
+    use(jenv, fake)
+    fake.mode = "noid"
+    fake.items = [{"Id": "item-3", "Name": "Bluey", "Path": "/media/Bluey.mp4"}]
+    r = jenv["c"].get("/api/jellyfin/watch", query_string={"file": "Bluey.mp4"}).json
+    assert r["ok"] is True
+    assert r["url"] == f"{fake.url}/web/index.html#/details?id=item-3"
+    assert "serverId" not in r["url"]
+
+
+def test_watch_link_caches_the_server_id(jenv, fake):
+    use(jenv, fake)
+    fake.items = [{"Id": "item-3", "Name": "Bluey", "Path": "/media/Bluey.mp4"}]
+    for _ in range(2):
+        assert jenv["c"].get("/api/jellyfin/watch", query_string={"file": "Bluey.mp4"}).json["ok"]
+    assert len([h for h in fake.hits if h[1] == "/System/Info/Public"]) == 1
+
+
+def test_watch_link_wrong_key_says_so_without_the_key(jenv, fake):
+    use(jenv, fake, key="wrong")
+    r = jenv["c"].get("/api/jellyfin/watch", query_string={"file": "Bluey.mp4"}).json
+    assert r["ok"] is False and "API key" in r["error"]
+    assert "wrong" not in r["error"] and FakeJellyfin.KEY not in r["error"]
+
+
+def test_watch_link_needs_setup_and_a_filename(jenv, fake):
+    r = jenv["c"].get("/api/jellyfin/watch", query_string={"file": "Bluey.mp4"})
+    assert r.status_code == 409 and "Configuration" in r.json["error"]
+    use(jenv, fake)
+    r = jenv["c"].get("/api/jellyfin/watch")
+    assert r.status_code == 400 and "file=" in r.json["error"]
+    r = jenv["c"].get("/api/jellyfin/watch", query_string={"file": "  "})
+    assert r.status_code == 400
+    assert fake.hits == []

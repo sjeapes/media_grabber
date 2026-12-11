@@ -34,6 +34,7 @@ class Jellyfin:
         self._version = None
         self._last_refresh = None
         self._last_error = None
+        self._server_id = None
 
     # --- setup ----------------------------------------------------------
     @property
@@ -74,8 +75,11 @@ class Jellyfin:
 
     # --- HTTP -----------------------------------------------------------
     def _call(self, method: str, path: str, body: dict | None = None,
-              timeout: float = 15) -> tuple[int, bytes]:
-        url = f"{self.url}{path}?api_key={urllib.parse.quote(self.api_key, safe='')}"
+              timeout: float = 15, params: dict | None = None) -> tuple[int, bytes]:
+        query = {"api_key": self.api_key}
+        if params:
+            query.update({k: v for k, v in params.items() if v is not None})
+        url = f"{self.url}{path}?{urllib.parse.urlencode(query)}"
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(url, data=data, method=method, headers={
             "User-Agent": "media-grabber", "Accept": "application/json"})
@@ -143,6 +147,89 @@ class Jellyfin:
         with self._lock:
             self._reachable, self._last_error = False, error
         return {"ok": False, "error": error}
+
+    # --- per-file watch links -------------------------------------------
+    def server_id(self) -> str | None:
+        """The server Id from the public endpoint (needs no key). Cached; None when unknown."""
+        with self._lock:
+            if self._server_id is not None:
+                return self._server_id
+        try:
+            req = urllib.request.Request(f"{self.url}/System/Info/Public",
+                                         headers={"User-Agent": "media-grabber",
+                                                  "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                info = self._json(r.read())
+        except Exception:  # noqa: BLE001 - server id is a nicety, not a need
+            return None
+        sid = info.get("Id") or None
+        with self._lock:
+            self._server_id = sid
+        return sid
+
+    def watch_url(self, item_id: str) -> str:
+        """The Jellyfin web address for one library item.
+
+        The `#/details?id=…&serverId=…` shape is what the server's own web
+        client builds (verified against this network's server, 12.4.0). The
+        server id is left off when it couldn't be read — the client then
+        opens the item on whichever server it is connected to.
+        """
+        frag = f"#/details?id={urllib.parse.quote(item_id, safe='')}"
+        sid = self.server_id()
+        if sid:
+            frag += f"&serverId={urllib.parse.quote(sid, safe='')}"
+        return f"{self.url}/web/index.html{frag}"
+
+    def find_item(self, filename: str) -> dict | None:
+        """Find the Jellyfin library item for one of our files.
+
+        Searches by the file's name stem (Jellyfin may see the NAS under a
+        different path than this add-on, so the name is matched, not the
+        path) and prefers an exact file-name hit. Raises JellyfinError with
+        a user-safe message; returns None when Jellyfin simply has no match.
+        """
+        stem = filename.rsplit(".", 1)[0].strip()
+        if not stem:
+            return None
+        code, body = self._call("GET", "/Items", timeout=15, params={
+            "Recursive": "true", "SearchTerm": stem,
+            "IncludeItemTypes": "Movie,Episode,Video",
+            "Fields": "Path", "Limit": "10"})
+        if code in (401, 403):
+            raise JellyfinError("Jellyfin refused the API key — check it in the "
+                                "add-on's Configuration")
+        if code >= 400:
+            raise JellyfinError(f"Jellyfin said: HTTP {code}")
+        items = self._json(body).get("Items") or []
+        if not isinstance(items, list):
+            return None
+        want = filename.lower()
+        for item in items:
+            path = str(item.get("Path") or "")
+            if path.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].lower() == want:
+                return item
+        return items[0] if items else None
+
+    def watch_for(self, filename: str) -> dict:
+        """A watch link for one file, or why there isn't one. Never raises."""
+        err = self.setup_error()
+        if err:
+            return {"ok": False, "error": err}
+        if not (filename or "").strip():
+            return {"ok": False, "error": "Tell Jellyfin which file to find first"}
+        try:
+            item = self.find_item(filename.strip())
+        except JellyfinError as exc:
+            return self._failed(str(exc))
+        if not item or not item.get("Id"):
+            return {"ok": False, "error": (
+                f"“{filename.strip()}” isn't in Jellyfin yet — press Scan now, "
+                "wait for the scan, and try again")}
+        with self._lock:
+            self._reachable, self._last_error = True, None
+        return {"ok": True, "url": self.watch_url(item["Id"]),
+                "title": item.get("Name") or filename.strip()}
 
     def notify_finished(self, job: dict):
         """Refresh Jellyfin after a finished download, in the background.

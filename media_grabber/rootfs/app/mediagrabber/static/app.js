@@ -207,10 +207,21 @@ async function loadLibrary() {
       <span><button class="ghost" id="jf-open">Open Jellyfin ↗</button>
       <button class="ghost" id="jf-scan">Scan now</button></span></div>${note}</div>`;
   }
+  const watchable = jf.configured && jf.url;
   $("#library").innerHTML = head + (files.length ? files.map((f) => `
     <div class="list-item"><div><div>${esc(f.name)}</div>
-      <div class="sm">${f.source}${f.folder ? " / " + esc(f.folder) : ""} · ${f.size_mb >= 1024 ? (f.size_mb / 1024).toFixed(2) + " GB" : f.size_mb + " MB"} · ${ago(f.mtime)}</div></div></div>`).join("")
+      <div class="sm">${f.source}${f.folder ? " / " + esc(f.folder) : ""} · ${f.size_mb >= 1024 ? (f.size_mb / 1024).toFixed(2) + " GB" : f.size_mb + " MB"} · ${ago(f.mtime)}</div></div>
+      ${watchable ? `<span><button class="ghost jf-watch" data-name="${esc(f.name)}">Watch</button></span>` : ""}</div>`).join("")
     : `<div class="empty">No downloads on the NAS yet.</div>`);
+  document.querySelectorAll("#library .jf-watch").forEach((btn) => btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    try {
+      const r = await api(`jellyfin/watch?file=${encodeURIComponent(btn.dataset.name)}`);
+      if (r.ok) window.open(r.url, "_blank", "noopener");
+      else toast(r.error, 5000);
+    } catch (e) { toast(e.message, 5000); }
+    btn.disabled = false;
+  }));
   const open = $("#jf-open");
   open && open.addEventListener("click", () => window.open(jf.url, "_blank", "noopener"));
   const scan = $("#jf-scan");

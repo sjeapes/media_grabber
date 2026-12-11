@@ -4,6 +4,29 @@ Format: `## [open] <date> - <short question>` with Context, Options and
 a recommendation. The overnight agent never picks these itself — when
 Stephen answers, mark the entry `[answered]` with his reply and act on it.
 
+## [open] 2026-12-11 - The NUC's disk is full — please free at least 5 GB
+
+Context: the root disk is 100% full (`/` 116 GB, 109 GB used, 905 MB
+free, checked 2026-12-11). Two consequences: (1) the photo_manager test
+suite can't run green here — its develop tests stop with `low_space`
+below `develop_min_free_gb` (5 GB), so 47 tests fail on the clean tree
+with no code change involved (verified tonight); (2) a full system disk
+will soon break other things (updates, browsers, logs). The agent freed
+nothing: the space is all yours, and it never deletes your files. The
+biggest items under home are `RetroArch` (74 GB), `.config` (12 GB),
+`android-sdk` (4.8 GB), `.gradle` (1.4 GB) and `.cache` (1.1 GB).
+media_grabber is unaffected — its suite runs on /tmp (see NEXT-STEPS)
+and is fully green including the live-Chromium tests.
+
+Options: (a) you free ≥5 GB (whatever you can spare — e.g. trim
+RetroArch ROMs/caches, old SDKs, or `.cache`) and the agent re-runs the
+photo_manager suite next night; (b) you point the agent at a specific
+folder it may clear (it will list names first and only clear what you
+name); (c) leave it — photo_manager stays on its last green run until
+the disk has room.
+Recommendation: (a) — nothing here is safe for the agent to choose
+alone, and 5 GB restores the safety net for all photo_manager work.
+
 ## [open] 2026-12-10 - Takeout matching: which of the five fixes do you want?
 
 Context: the Takeout comparison (which photos are already in Google

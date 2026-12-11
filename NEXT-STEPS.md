@@ -214,3 +214,43 @@ already acted on; no new commits from Stephen since Dec 8. Tonight:
   trial (needs his eyes + the add-on UI), Jellyfin wiring, any real
   download/PVR/exit-check verification, per-file Jellyfin deep links
   (need a real server URL scheme to verify against).
+
+## Overnight 2026-12-11 (agent — media_grabber green + v0.6.0, photo_manager environmentally red)
+
+No new commits from Stephen since Dec 10; all `[answered]` entries already
+acted on; the three `[open]` entries (Takeout fixes, Jellyfin key,
+darktable trial) still await him. New `[open]` entry tonight: the disk
+is full (DECISIONS.md 2026-12-11).
+
+- Environment: the root disk is 100% full (`/` 116 GB, 905 MB free).
+  media_grabber now runs with `TMPDIR=/tmp` (the 3.5 GB tmpfs): that gives
+  the >1 GB free its `writable` check needs AND a profile dir the snap
+  Chromium can write to (snap confinement denies it anywhere under home,
+  which is why the browser tests failed with a home-disk TMPDIR). Bonus:
+  the 2 live-Chromium tests now RUN and pass here for the first time.
+  photo_manager cannot go green on this machine tonight: its develop
+  tests need 5 GB free and neither `/` (905 MB) nor /tmp (3.5 GB) has it
+  — 47 fail with `low_space` on the untouched tree, same as Dec 8's
+  environmental 47. Nothing of Stephen's was deleted to make room.
+- Suites: media_grabber **55 passed** (47 + 8 new, zero skips);
+  photo_manager 137 passed + 47 environmentally failed (disk-full, no
+  code touched). The v0.6.0 commit below changes media_grabber only and
+  its suite is fully green; photo_manager is untouched with identical
+  pre-existing failures before and after.
+- Jellyfin re-probed read-only: still up at `http://192.168.1.171:8096`
+  (Server 12.4.0, "db21ed7f-jellyfin"). Key/config/library wiring still
+  blocked on Stephen per the Dec 8 [open] entry — nothing touched.
+- Built (tunnel-free) media_grabber v0.6.0: per-file **Watch** buttons.
+  The item-URL shape (`/web/index.html#/details?id=…&serverId=…`) was
+  verified read-only against the real server's own web-client bundle, no
+  login needed. New `GET /api/jellyfin/watch?file=<name>` (409 unsetup,
+  400 unnamed, else a watch URL or a "not in Jellyfin yet — Scan now"
+  message; never a secret), name-stem search with exact-filename
+  preference, Library-tab buttons, 8 fake-server tests. DOCS documents
+  the endpoint (incl. the Frame TV "call on play-press, not on poll"
+  rule) and now also describes the Search/Links/Queue/Series/Library
+  tabs, closing the Dec 8 DOCS-audit gap for media_grabber.
+- Still blocked on Stephen / the tunnel, unchanged: darktable trial,
+  Jellyfin key/config/library wiring, any real download/PVR/exit-check
+  verification, one real-server click of a Watch button (needs the key
+  wired + a scanned library).

@@ -40,6 +40,20 @@ Video playback isn't available in this view; it's for finding programmes. The
 browser starts when you open the tab and stops after 10 idle minutes (it uses
 roughly 300–500 MB of memory while running).
 
+## The other tabs
+
+- **Search** — text search over iPlayer (needs the UK tunnel): each result
+  has **Download** for that episode and **+ Series** for the whole series.
+- **Links** — paste an iPlayer link or a YouTube/other-video link directly,
+  with whole-series and **Force** (download again) options.
+- **Queue** — everything waiting, downloading or recently finished, with
+  progress, cancel, retry and clear. Failed jobs retry automatically (3
+  attempts) and the queue survives add-on restarts.
+- **Series** — your recorded series: checked for new episodes every 4
+  hours (`pvr_interval_hours`), each recording kept as get_iplayer finds it.
+- **Library** — finished downloads on the NAS, newest first, each with a
+  **Watch** button once Jellyfin is connected (below).
+
 ## Watching with Jellyfin
 
 Media Grabber downloads; Jellyfin plays. To connect them:
@@ -55,9 +69,11 @@ Media Grabber downloads; Jellyfin plays. To connect them:
 
 Every finished download then asks Jellyfin to scan for new files, and
 the Library tab grows a **Watch in Jellyfin** card with an Open button
-and a Scan now button. Leave both options empty to keep Jellyfin out of
-the picture — downloads work exactly the same either way, and a
-Jellyfin outage never breaks them.
+and a Scan now button, plus a **Watch** button on every file that opens
+that programme's Jellyfin page directly (if Jellyfin hasn't picked the
+file up yet, it says so — press Scan now and try again). Leave both
+options empty to keep Jellyfin out of the picture — downloads work
+exactly the same either way, and a Jellyfin outage never breaks them.
 
 ## Frame TV library API
 
@@ -82,6 +98,13 @@ endpoints — this add-on is the backend half:
   `POST /api/jobs/clear` — full queue control.
 - Playback of finished downloads goes through Jellyfin (above); the TV page
   finds the server address in `tv/summary → jellyfin.url`.
+- `GET /api/jellyfin/watch?file=<name>` — the Jellyfin page for one file
+  from `tv/summary → library[].name`: answers
+  `{"ok": true, "url": "…/web/index.html#/details?id=…", "title": "…"}` to
+  open in a browser, or `{"ok": false, "error": "…"}` when Jellyfin
+  doesn't have the file yet (409 while Jellyfin is unconfigured, 400
+  without a name). Call it when the viewer presses play, not while
+  polling — it asks Jellyfin each time.
 
 All iPlayer access — search included — always goes through the UK VPN.
 The TV page should check `iplayer.available` before offering search and

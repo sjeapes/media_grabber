@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+- Per-file **Watch** buttons on the Library tab: each finished download
+  links straight to its Jellyfin page (the `#/details?id=…` address shape
+  was verified against the server's own web client). New
+  `GET /api/jellyfin/watch?file=<name>` endpoint behind it, also for the
+  Frame TV page to call when the viewer presses play. When Jellyfin
+  hasn't picked a file up yet the button says so instead of guessing.
+- DOCS now describes the Search / Links / Queue / Series / Library tabs,
+  which were previously only in the changelog.
+
 ## 0.5.1
 
 - New `GET /api/tv/summary` for the Frame TV library page: one call with

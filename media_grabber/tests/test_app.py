@@ -95,7 +95,8 @@ def test_parse_rejects_garbage():
 def test_only_ingress_clients(env):
     c = env["c"]
     assert c.get("/healthz").status_code == 200
-    assert c.get("/api/status", environ_base={"REMOTE_ADDR": "192.168.1.20"}).status_code == 403
+    assert c.get("/api/status", environ_base={"REMOTE_ADDR": "192.168.1.20"}).status_code == 200
+    assert c.get("/api/status", environ_base={"REMOTE_ADDR": "8.8.8.8"}).status_code == 403
 
 
 # --- NAS ------------------------------------------------------------------

@@ -1,6 +1,7 @@
 """Flask app (served via HA ingress) wiring storage, VPN, queue, PVR and HA publishing."""
 from __future__ import annotations
 
+import ipaddress
 import logging
 import re
 import shutil
@@ -269,9 +270,16 @@ def create_app(svc: Services) -> Flask:
     def only_ingress():
         if request.path == "/healthz":
             return None
-        if request.remote_addr not in cfg.allowed_clients:
-            abort(403)
-        return None
+        if request.remote_addr in cfg.allowed_clients:
+            return None
+        # LAN port (8099) is for local traffic only: private-network
+        # clients (home LAN, docker NAT gateway) may use the API directly.
+        try:
+            if ipaddress.ip_address(request.remote_addr or "").is_private:
+                return None
+        except ValueError:
+            pass
+        abort(403)
 
     def body():
         return request.get_json(silent=True) or {}

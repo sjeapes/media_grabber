@@ -308,3 +308,40 @@ the tunnel.
   trial, Jellyfin wiring, Takeout fixes decision, disk-entry close-out,
   any real download/PVR/exit-check verification, one real-server Watch
   click.
+
+## Overnight 2026-12-14 (agent — both suites green, docs for Stephen's LAN port)
+
+New since Dec 13: two daytime commits from Stephen himself implementing
+TV-route fallback (b) — `bba1e6e` (v0.6.1: `ports:` mapping exposing the
+API on LAN 8099/tcp) and `fc86cda` (v0.6.2: Flask accepts
+private-network clients, other non-ingress clients still 403, test
+updated). No new `[answered]` entries to act on; the already-answered
+TV-route entry now carries an update note recording that Stephen chose
+(b) himself. The ingress proxy is no longer needed for the TV page.
+
+- Suites, both fully green on Stephen's tree: media_grabber
+  **55 passed** (`TMPDIR=/tmp`, live-Chromium tests running, incl. his
+  updated ingress test); photo_manager **184 passed**
+  (`TMPDIR=/home/frame-tv-pc/.tmp-pytest` on the main disk).
+- Built (tunnel-free, docs only): CHANGELOG 0.6.1/0.6.2 entries (his
+  commits had none), a DOCS "Frame TV library API" line naming the
+  direct-LAN route (`http://<home-assistant>:8099`), and the one-word
+  `web.py` docstring fix ("ingress + LAN port 8099"). No behaviour
+  changed — the LAN surface is Stephen's own code, left exactly as is.
+- Disk healthy: `/` 34% used with 73 GB free (was 44%/62 GB Dec 12).
+  The Dec 11 disk-full `[open]` entry is left for Stephen to close.
+- Jellyfin re-probed read-only: still up at `http://192.168.1.171:8096`
+  (Server 12.4.0, "db21ed7f-jellyfin", setup complete). Key/config/library
+  wiring still blocked on Stephen per the Dec 8 `[open]` entry — nothing
+  touched, no credentials handled.
+- Takeout matching: re-verified still unimplemented (`takeout.py`
+  untouched — silent 5000 cap and `_developed` stripping still as
+  described); the five-gap grouped `[open]` entry still awaits
+  Stephen's call.
+- Darktable overnight developing: confirmed still OFF by default
+  (`processing_enabled` defaults to False; green suite pins it) — untouched.
+- Still blocked on Stephen / the tunnel, unchanged: darktable one-folder
+  trial, Jellyfin wiring, Takeout fixes decision, disk-entry close-out,
+  any real download/PVR/exit-check verification, one real-server Watch
+  click. New possible follow-up (his side): point the frame-tv-pc TV
+  page at the LAN port instead of the ingress proxy.

@@ -1,5 +1,5 @@
 name: Media Grabber
-version: "0.6.0"
+version: "0.6.1"
 slug: media_grabber
 description: BBC iPlayer (get_iplayer) and YouTube (yt-dlp) downloader that saves to your NAS, with NAS health and a split-tunnel UK VPN for iPlayer only.
 url: https://github.com/sjeapes/media_grabber/tree/main/media_grabber
@@ -11,6 +11,10 @@ boot: auto
 init: false
 ingress: true
 ingress_port: 8099
+ports:
+  8099/tcp: 8099
+ports_description:
+  8099/tcp: Media Grabber API (LAN only)
 panel_icon: mdi:television-play
 panel_title: Media Grabber
 homeassistant_api: true

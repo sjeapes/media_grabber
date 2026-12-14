@@ -113,6 +113,11 @@ while it is down is allowed, but the download itself only ever runs with
 a UK exit — without one the job fails (after retries) rather than
 touching iPlayer from the home IP.
 
+The TV page calls these endpoints directly over the LAN at
+`http://<home-assistant>:8099` (the add-on exposes port 8099 and
+accepts private-network clients there; anything outside the LAN gets
+403).
+
 ## Storage safety
 
 - Media Grabber never falls back from a missing NAS to Home Assistant's disk

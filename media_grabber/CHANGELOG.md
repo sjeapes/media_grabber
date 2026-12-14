@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.2
+
+- The API on port 8099 now also accepts LAN (private-network) clients
+  directly; anything outside the LAN is still refused (403).
+
+## 0.6.1
+
+- The add-on API is exposed on LAN port 8099 (`ports:` mapping), so the
+  Frame TV page can call it directly instead of via the HA ingress
+  proxy (fallback (b) of the Dec 8 TV-route decision).
+
 ## 0.6.0
 
 - Per-file **Watch** buttons on the Library tab: each finished download

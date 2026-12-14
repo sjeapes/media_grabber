@@ -1,4 +1,4 @@
-"""Flask app (served via HA ingress) wiring storage, VPN, queue, PVR and HA publishing."""
+"""Flask app (served via HA ingress + LAN port 8099) wiring storage, VPN, queue, PVR and HA publishing."""
 from __future__ import annotations
 
 import ipaddress

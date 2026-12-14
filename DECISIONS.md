@@ -220,3 +220,12 @@ new network surface to keep safe.
 Recommendation: (a) if it works — no new attack surface, and the NUC
 already needs an HA token for cameras; fall back to (b) if ingress won't
 authenticate a LAN client.
+
+Update (2026-12-14, overnight agent): Stephen implemented fallback (b)
+himself on 2026-12-13 (commits `bba1e6e` v0.6.1: `ports:` mapping for
+8099/tcp; `fc86cda` v0.6.2: private-network clients accepted, all other
+non-ingress clients still 403, test updated). The ingress proxy is no
+longer needed for the TV page; DOCS/CHANGELOG now describe the LAN
+route. Any device on the home LAN can now queue/cancel downloads via
+port 8099 — that is the accepted trade-off of the fallback Stephen
+chose, not something for the agent to revisit.

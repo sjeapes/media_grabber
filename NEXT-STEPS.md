@@ -372,3 +372,32 @@ the tunnel.
   trial, Jellyfin wiring, Takeout fixes decision, disk-entry close-out,
   any real download/PVR/exit-check verification, one real-server Watch
   click, frame-tv-pc TV page pointing at the LAN port (his side).
+
+## Overnight 2026-12-16 (agent — both suites green, no code changes)
+
+No new commits from Stephen since Dec 14; all `[answered]` entries already
+acted on; no new `[answered]` entries to act on. No code changes tonight:
+every NEXT-STEPS item is done and everything remaining needs Stephen or
+the tunnel.
+
+- Suites, both fully green on the untouched tree: media_grabber
+  **55 passed** (`TMPDIR=/tmp`, live-Chromium tests running); photo_manager
+  **184 passed** (`TMPDIR=/home/frame-tv-pc/.tmp-pytest` on the main disk).
+- Disk healthy: `/` 34% used with 73 GB free, same as Dec 14. The Dec 11
+  disk-full `[open]` entry is left for Stephen to close.
+- Jellyfin re-probed read-only: still up at `http://192.168.1.171:8096`
+  (Server 12.4.0, "db21ed7f-jellyfin", setup complete). Key/config/library
+  wiring still blocked on Stephen per the Dec 8 `[open]` entry — nothing
+  touched, no credentials handled.
+- Takeout matching: re-verified still unimplemented (`takeout.py`
+  untouched since 0.4.0 — silent 5000 cap and `_developed` stripping
+  still as described); the five-gap grouped `[open]` entry still awaits
+  Stephen's call.
+- Darktable overnight developing: confirmed still OFF by default
+  (`processing_enabled` defaults to False; green suite pins it) — untouched.
+- iPlayer VPN gating: pinned by
+  `test_queued_iplayer_download_never_runs_without_vpn` (green) — untouched.
+- Still blocked on Stephen / the tunnel, unchanged: darktable one-folder
+  trial, Jellyfin wiring, Takeout fixes decision, disk-entry close-out,
+  any real download/PVR/exit-check verification, one real-server Watch
+  click, frame-tv-pc TV page pointing at the LAN port (his side).
